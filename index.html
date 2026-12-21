@@ -2079,7 +2079,7 @@
       let videos = [];
       let activeVideoId = null;
       let loadError = '';
-      let showDriveFallback = false;
+      let showDriveFallback = !isLocalServerHost();
       let passedCheckpoints = {}; // { [videoId]: [qId...] }
       let activePauseQ = null;
       let pauseFeedback = '';
@@ -2159,21 +2159,22 @@
           host.innerHTML = `
             <div class="space-y-3">
               <div class="flex items-center justify-between gap-2 flex-wrap">
-                <span class="text-xs font-extrabold text-[#2e684c]">☁️ Mode Cadangan Google Drive</span>
-                <button data-toggle-drive class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#eef6f1] border border-[#c3decb] text-[#2e684c] text-[11px] font-bold transition">
-                  ← Kembali ke Pemutar Lokal
-                </button>
+                <span class="text-xs font-extrabold text-[#2e684c]">🎬 Pemutar Video Pembelajaran</span>
+                ${isLocalServerHost() ? `<button data-toggle-drive class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#eef6f1] border border-[#c3decb] text-[#2e684c] text-[11px] font-bold transition">← Kembali ke Pemutar Lokal</button>` : ''}
               </div>
               <div class="rounded-2xl overflow-hidden border border-[#c3decb] bg-slate-950 aspect-video">
                 <iframe src="${TPACK_MEDIA.video.previewUrl}" title="${TPACK_MEDIA.video.title}" class="w-full h-full" allow="autoplay; fullscreen" allowfullscreen></iframe>
               </div>
             </div>
           `;
-          host.querySelector('[data-toggle-drive]').onclick = () => {
-            SoundFX.click();
-            showDriveFallback = false;
-            renderUI();
-          };
+          const backBtn = host.querySelector('[data-toggle-drive]');
+          if (backBtn) {
+            backBtn.onclick = () => {
+              SoundFX.click();
+              showDriveFallback = false;
+              renderUI();
+            };
+          }
           return;
         }
 
@@ -3040,14 +3041,6 @@
                       </ul>
                     </div>
 
-                    <!-- Status Layanan Autentikasi Online / Lokal -->
-                    ${!isLocalServerHost() ? `
-                      <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 max-w-lg text-xs text-amber-950 space-y-1">
-                        <div class="font-extrabold">ℹ️ Mode Online (Vercel)</div>
-                        <p class="leading-relaxed">Layanan autentikasi akun berbasis server lokal belum terhubung pada mode online ini. Login membutuhkan backend autentikasi aktif.</p>
-                      </div>
-                    ` : ''}
-
                     <!-- Tab Switcher: Login / Daftar -->
                     <div class="inline-flex p-1 rounded-2xl bg-[#f3effa] border border-[#e0d7f2] gap-1">
                       <button type="button" id="tab-login-btn" class="px-4 py-2 rounded-xl text-xs font-extrabold transition ${
@@ -3170,12 +3163,6 @@
                 drawGuestPortal();
                 return;
               }
-              if (!isLocalServerHost()) {
-                SoundFX.gentleTry();
-                errorMsg = 'Layanan autentikasi server belum terhubung di mode online. Login hanya aktif saat backend autentikasi tersedia.';
-                drawGuestPortal();
-                return;
-              }
               loading = true;
               errorMsg = '';
               drawGuestPortal();
@@ -3200,7 +3187,7 @@
               } catch (_) {
                 loading = false;
                 SoundFX.gentleTry();
-                errorMsg = 'Server autentikasi lokal belum aktif. Jalankan server lokal untuk masuk ke LMS.';
+                errorMsg = 'Layanan autentikasi sedang tidak dapat dijangkau. Silakan coba lagi.';
                 drawGuestPortal();
                 return;
               }
@@ -3258,12 +3245,6 @@
               regUsername = username;
               const password = document.getElementById('reg-pass')?.value || '';
 
-              if (!isLocalServerHost()) {
-                SoundFX.gentleTry();
-                errorMsg = 'Pendaftaran akun baru membutuhkan layanan autentikasi server yang aktif.';
-                drawGuestPortal();
-                return;
-              }
               loading = true;
               errorMsg = '';
               drawGuestPortal();
@@ -3306,7 +3287,7 @@
               } catch (_) {
                 loading = false;
                 SoundFX.gentleTry();
-                errorMsg = 'Pendaftaran akun baru membutuhkan server autentikasi lokal aktif.';
+                errorMsg = 'Pendaftaran akun belum tersedia saat ini. Silakan hubungi Guru BK.';
                 drawGuestPortal();
               }
             };
@@ -3501,7 +3482,11 @@
               SoundFX.meetingDone();
             }
             renderMeetingsList();
-            await syncProgressToServer({ completedMeetings });
+            if (isLocalServerHost()) {
+              await syncProgressToServer({ completedMeetings });
+            } else {
+              try { localStorage.setItem('mo_completed_meetings', JSON.stringify(completedMeetings)); } catch (_) {}
+            }
             showToast(completedMeetings.includes(mId) ? 'Progres pertemuan ditandai selesai!' : 'Status pertemuan diperbarui.', '📘');
           };
         });
@@ -3617,15 +3602,62 @@
       drawMediaShell();
 
       (async () => {
+        const defaultMeetings = [
+          {
+            id: 'm_1', order: 1,
+            title: 'Pertemuan 1: Mengenal Overthinking pada Remaja',
+            summary: 'Memahami pengertian, ciri-ciri awal, dan perbedaan antara refleksi sehat dengan overthinking.',
+            objectives: 'Siswa mampu menjelaskan arti overthinking dan mengenali tanda-tandanya dalam keseharian.',
+            content: 'Overthinking adalah kebiasaan memikirkan suatu hal secara berlebihan dan berulang hingga menimbulkan kecemasan serta menghambat tindakan.',
+            attachments: [
+              { type: 'ebook', label: 'E-Book: Mengenal Overthinking', refId: 'ebook', url: '' },
+              { type: 'infografis', label: 'Infografis: Penyebab & Dampak', refId: 'infografis', url: '' }
+            ]
+          },
+          {
+            id: 'm_2', order: 2,
+            title: 'Pertemuan 2: Strategi Mengelola Pikiran Berlebih',
+            summary: 'Belajar membedakan fakta vs asumsi serta mempraktikkan teknik napas sadar.',
+            objectives: 'Siswa mampu mempraktikkan langkah sederhana meredakan overthinking saat pemicu muncul.',
+            content: 'Latih regulasi emosi melalui pernapasan teratur, grounding, dan thought dump untuk memisahkan fakta dari asumsi.',
+            attachments: [
+              { type: 'video', label: 'Video Pembelajaran Overthinking', refId: 'video', url: '' },
+              { type: 'game', label: 'Game Interaktif: 6 Pulau Pikiran', refId: 'map', url: '' }
+            ]
+          },
+          {
+            id: 'm_3', order: 3,
+            title: 'Pertemuan 3: Evaluasi & Konsultasi Reflektif',
+            summary: 'Mengukur pemahaman melalui Latihan soal, Ujian CBT, serta diskusi.',
+            objectives: 'Siswa mampu menyimpulkan rencana aksi pribadi untuk menghadapi pemicu overthinking.',
+            content: 'Kerjakan tab Latihan untuk pemanasan, lalu lanjutkan ke Ujian CBT (1 kali pengerjaan).',
+            attachments: [
+              { type: 'cbt', label: 'Menu CBT: Latihan & Ujian', refId: 'cbt', url: '' },
+              { type: 'chat', label: 'Ruang Diskusi & Konsultasi BK', refId: 'chat', url: '' }
+            ]
+          }
+        ];
+
+        if (!isLocalServerHost()) {
+          meetings = defaultMeetings;
+          try {
+            const saved = JSON.parse(localStorage.getItem('mo_completed_meetings') || '[]');
+            completedMeetings = Array.isArray(saved) ? saved : [];
+          } catch (_) { completedMeetings = []; }
+          loadingMeetings = false;
+          if (activeMediaTab === 'pertemuan') renderMeetingsList();
+          return;
+        }
+
         try {
           const [mRes, pRes] = await Promise.all([
             apiJson('/api/meetings'),
             apiJson('/api/progress').catch(() => ({ progress: {} }))
           ]);
-          meetings = Array.isArray(mRes.meetings) ? mRes.meetings : [];
+          meetings = Array.isArray(mRes.meetings) && mRes.meetings.length ? mRes.meetings : defaultMeetings;
           completedMeetings = Array.isArray(pRes.progress?.completedMeetings) ? pRes.progress.completedMeetings : [];
         } catch (_) {
-          meetings = [];
+          meetings = defaultMeetings;
         }
         loadingMeetings = false;
         if (activeMediaTab === 'pertemuan') renderMeetingsList();
@@ -4129,10 +4161,37 @@
         return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
       }
 
+      function getFallbackQuestions() {
+        const mapped = (typeof FINAL_QUIZ_QUESTIONS !== 'undefined' ? FINAL_QUIZ_QUESTIONS : []).map((q, idx) => ({
+          id: `fq_${q.id || idx + 1}`,
+          category: idx < 5 ? 'latihan' : 'cbt',
+          type: 'mc',
+          prompt: q.question,
+          options: [q.options?.A, q.options?.B, q.options?.C, q.options?.D].filter(Boolean),
+          correctIndex: ['A', 'B', 'C', 'D'].indexOf(q.answer),
+          points: 20,
+          explanation: `Jawaban yang paling tepat adalah opsi ${q.answer}.`
+        }));
+        return mapped;
+      }
+
       async function loadAll() {
         loading = true;
         loadErr = '';
         draw();
+        if (!isLocalServerHost()) {
+          const allFb = getFallbackQuestions();
+          latihanQs = allFb.slice(0, 5);
+          cbtQs = allFb.slice(5);
+          try {
+            const uKey = gameState.session?.username || gameState.session?.studentName || 'guest';
+            const savedAtt = JSON.parse(localStorage.getItem(`mo_online_attempts_${uKey}`) || '[]');
+            myAttempts = Array.isArray(savedAtt) ? savedAtt : [];
+          } catch (_) { myAttempts = []; }
+          loading = false;
+          draw();
+          return;
+        }
         try {
           const [sRes, lRes, cRes, aRes] = await Promise.all([
             apiJson('/api/settings'),
@@ -4145,7 +4204,7 @@
           cbtQs = Array.isArray(cRes.questions) ? cRes.questions : [];
           myAttempts = Array.isArray(aRes.attempts) ? aRes.attempts : [];
         } catch (err) {
-          loadErr = err.message || 'Gagal memuat data CBT dari server lokal.';
+          loadErr = err.message || 'Gagal memuat data CBT.';
         }
         loading = false;
         draw();
@@ -4156,6 +4215,67 @@
         submitting = true;
         draw();
         const durSec = cbtStarted ? Math.max(1, Math.round((Date.now() - cbtStartMs) / 1000)) : 30;
+        if (!isLocalServerHost()) {
+          stopCbtTimer();
+          const targetQs = cat === 'latihan' ? latihanQs : cbtQs;
+          let mcTotal = 0, mcCorrect = 0;
+          const review = [];
+          targetQs.forEach((q) => {
+            if (q.type === 'mc') {
+              mcTotal++;
+              const ok = Number(answers[q.id]) === Number(q.correctIndex);
+              if (ok) mcCorrect++;
+              review.push({ id: q.id, isCorrect: ok, explanation: q.explanation || '' });
+            }
+          });
+          const score = mcTotal > 0 ? Math.round((mcCorrect / mcTotal) * 100) : 0;
+          const att = {
+            id: `att_${Date.now()}`,
+            username: gameState.session?.username || gameState.session?.studentName || 'siswa',
+            category: cat,
+            answers: { ...answers },
+            mcCorrect,
+            mcTotal,
+            essayCount: 0,
+            score,
+            status: 'graded',
+            durationSeconds: durSec,
+            submittedAt: new Date().toISOString()
+          };
+          myAttempts.push(att);
+          try {
+            const uKey = gameState.session?.username || gameState.session?.studentName || 'guest';
+            localStorage.setItem(`mo_online_attempts_${uKey}`, JSON.stringify(myAttempts));
+          } catch (_) {}
+          if (cat === 'latihan') {
+            SoundFX.activityDone();
+            latihanReview = { attempt: att, review };
+            swalAlert('Latihan Selesai!', `Skor Pilihan Ganda: ${score}/100`, 'success');
+          } else {
+            SoundFX.cbtSubmit();
+            cbtStarted = false;
+            answers = {};
+            const payload = buildGoogleSheetsQuizPayload({
+              studentName: gameState.session?.studentName || gameState.session?.displayName || 'Siswa',
+              studentClass: gameState.session?.studentClass || '-',
+              correctCount: mcCorrect,
+              wrongCount: Math.max(0, mcTotal - mcCorrect),
+              score,
+              durationSeconds: durSec,
+              submittedAtISO: new Date().toISOString(),
+              submittedAtLabel: new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
+            });
+            const shRes = await sendQuizResultToGoogleSheets(payload);
+            swalAlert(
+              'Ujian CBT Terkumpul!',
+              shRes.ok ? `Nilai: ${score}/100 • Tersimpan di Google Sheets.` : `Nilai: ${score}/100 • Tersimpan di perangkat.`,
+              'success'
+            );
+          }
+          submitting = false;
+          draw();
+          return;
+        }
         try {
           const res = await apiJson('/api/attempts', {
             method: 'POST',
@@ -4171,7 +4291,6 @@
             cbtStarted = false;
             answers = {};
             swalAlert('Ujian CBT Terkumpul!', res.message || 'Jawaban Ujian CBT berhasil disimpan.', 'success');
-            // Opsional kirim ringkasan ke Google Sheets tanpa menghalangi alur lokal
             try {
               const payload = buildGoogleSheetsQuizPayload({
                 studentName: gameState.session?.studentName || gameState.session?.displayName || 'Siswa',
@@ -4180,7 +4299,8 @@
                 wrongCount: Math.max(0, (res.attempt.mcTotal || 0) - (res.attempt.mcCorrect || 0)),
                 score: res.attempt.score || 0,
                 durationSeconds: durSec,
-                submittedAt: new Date()
+                submittedAtISO: new Date().toISOString(),
+                submittedAtLabel: new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
               });
               sendQuizResultToGoogleSheets(payload);
             } catch (_) {}
@@ -4461,7 +4581,34 @@
         } catch (_) { return ''; }
       }
 
+      function getLocalChatList() {
+        try {
+          const raw = JSON.parse(localStorage.getItem('mo_online_chat_v1') || 'null');
+          if (Array.isArray(raw)) return raw;
+        } catch (_) {}
+        return [{
+          id: 'msg_welcome_online',
+          channel: 'forum',
+          peerUsername: '',
+          senderUsername: 'guru.bk',
+          senderName: 'Ibu / Bapak Guru BK',
+          senderRole: 'admin',
+          text: 'Selamat datang di Ruang Diskusi Mind Overthinking! Silakan tuliskan pertanyaan atau refleksimu di sini.',
+          isAnnouncement: true,
+          hidden: false,
+          createdAt: new Date().toISOString()
+        }];
+      }
+
       async function fetchChat(silent = false) {
+        if (!isLocalServerHost()) {
+          const all = getLocalChatList();
+          messages = all.filter((m) => m.channel === channel && (!m.hidden || isTeacher));
+          threads = [];
+          if (silent && hasDrawnShell) renderMessagesOnly();
+          else draw();
+          return;
+        }
         try {
           const q = channel === 'private' && isTeacher && selectedPeer ? `&peer=${encodeURIComponent(selectedPeer)}` : '';
           const data = await apiJson(`/api/chat?channel=${channel}${q}`);
@@ -4636,6 +4783,29 @@
             const text = (inp?.value || '').trim();
             if (!text) return;
             const ann = Boolean(document.getElementById('chat-ann-check')?.checked);
+            if (!isLocalServerHost()) {
+              const all = getLocalChatList();
+              all.push({
+                id: `msg_${Date.now()}`,
+                channel,
+                peerUsername: selectedPeer || myUsername || 'siswa',
+                senderUsername: myUsername || 'siswa',
+                senderName: gameState.session?.displayName || gameState.session?.studentName || gameState.session?.teacherUsername || 'Pengguna',
+                senderRole: isTeacher ? 'admin' : 'user',
+                text,
+                isAnnouncement: ann,
+                hidden: false,
+                createdAt: new Date().toISOString()
+              });
+              try { localStorage.setItem('mo_online_chat_v1', JSON.stringify(all)); } catch (_) {}
+              draftText = '';
+              draftAnnouncement = false;
+              if (inp) inp.value = '';
+              if (annCheck) annCheck.checked = false;
+              SoundFX.chatSend();
+              fetchChat(true);
+              return;
+            }
             try {
               await apiJson('/api/chat', {
                 method: 'POST',
