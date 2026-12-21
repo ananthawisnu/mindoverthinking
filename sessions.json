@@ -1,0 +1,16 @@
+{
+    "9f1f58fb4881841997e142bfc08ab29e1bf343a23d484cfa":  {
+                                                             "username":  "guru.bk",
+                                                             "createdAt":  "2026-12-21T21:38:42.3913608+08:00",
+                                                             "displayName":  "Ibu / Bapak Guru BK",
+                                                             "studentClass":  "",
+                                                             "role":  "admin"
+                                                         },
+    "59cb251eaeaaa532a27194c14bfeef265a388dc0b95d4426":  {
+                                                             "username":  "siswa.bk",
+                                                             "createdAt":  "2026-12-21T21:50:53.8658944+08:00",
+                                                             "displayName":  "Nabila Putri",
+                                                             "studentClass":  "X-1",
+                                                             "role":  "user"
+                                                         }
+}

@@ -1,0 +1,40 @@
+{
+    "messages":  [
+                     {
+                         "hidden":  false,
+                         "id":  "msg_welcome",
+                         "text":  "Selamat datang di Forum Kelas Mind Overthinking! Silakan berdiskusi secara sopan mengenai materi per pertemuan. Untuk curhat atau konsultasi pribadi, gunakan tab Chat Privat Guru BK.",
+                         "senderRole":  "admin",
+                         "peerUsername":  "",
+                         "senderUsername":  "guru.bk",
+                         "createdAt":  "2026-12-21T20:36:37.7675163+08:00",
+                         "channel":  "forum",
+                         "isAnnouncement":  true,
+                         "senderName":  "Ibu / Bapak Guru BK"
+                     },
+                     {
+                         "hidden":  false,
+                         "id":  "53c8de624a3b",
+                         "text":  "kira-kira kenapa ya manusia msih mengalami ovt?",
+                         "senderRole":  "user",
+                         "peerUsername":  "",
+                         "senderUsername":  "siswa.bk",
+                         "createdAt":  "2026-12-21T21:30:53.9159425+08:00",
+                         "channel":  "forum",
+                         "isAnnouncement":  false,
+                         "senderName":  "Nabila Putri"
+                     },
+                     {
+                         "hidden":  false,
+                         "id":  "2da64cc9b68a",
+                         "text":  "blabla",
+                         "senderRole":  "user",
+                         "peerUsername":  "siswa.bk",
+                         "senderUsername":  "siswa.bk",
+                         "createdAt":  "2026-12-21T21:31:22.6013034+08:00",
+                         "channel":  "private",
+                         "isAnnouncement":  false,
+                         "senderName":  "Nabila Putri"
+                     }
+                 ]
+}

@@ -1,0 +1,63 @@
+[
+    {
+        "essayFeedback":  {
+
+                          },
+        "id":  "188354c3fada",
+        "essayPointsMax":  20,
+        "studentClass":  "X-1",
+        "score":  100,
+        "essayScores":  {
+
+                        },
+        "username":  "siswa.bk",
+        "totalPointsMax":  60,
+        "status":  "graded",
+        "submittedAt":  "2026-12-21T21:28:47.5501444+08:00",
+        "answers":  {
+                        "q_lat_1":  1,
+                        "q_lat_2":  1,
+                        "q_lat_3":  "saat diskusi tp canggung. saya hadapi dgn rasa percaya diri dan positif thinking"
+                    },
+        "displayName":  "Nabila Putri",
+        "essayCount":  1,
+        "mcTotal":  2,
+        "mcPointsMax":  40,
+        "durationSeconds":  30,
+        "category":  "latihan",
+        "mcCorrect":  2,
+        "mcPointsEarned":  40
+    },
+    {
+        "essayFeedback":  {
+                              "q_cbt_5":  ""
+                          },
+        "id":  "3e48f96a3f88",
+        "essayPointsMax":  20,
+        "studentClass":  "X-1",
+        "score":  80,
+        "essayScores":  {
+                            "q_cbt_5":  20
+                        },
+        "username":  "siswa.bk",
+        "totalPointsMax":  100,
+        "status":  "graded",
+        "submittedAt":  "2026-12-21T21:29:44.9161905+08:00",
+        "answers":  {
+                        "q_cbt_1":  0,
+                        "q_cbt_2":  1,
+                        "q_cbt_3":  1,
+                        "q_cbt_4":  2,
+                        "q_cbt_5":  "blabla"
+                    },
+        "displayName":  "Nabila Putri",
+        "essayCount":  1,
+        "mcTotal":  4,
+        "mcPointsMax":  80,
+        "durationSeconds":  33,
+        "category":  "cbt",
+        "mcCorrect":  3,
+        "mcPointsEarned":  60,
+        "gradedAt":  "2026-12-21T21:34:12.5909558+08:00"
+    }
+]

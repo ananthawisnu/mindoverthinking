@@ -1,0 +1,71 @@
+[
+    {
+        "summary":  "Memahami pengertian, ciri-ciri awal, dan perbedaan antara refleksi sehat dengan overthinking.",
+        "id":  "m_1",
+        "created_at":  "2026-12-21T20:36:37.7603495+08:00",
+        "attachments":  [
+                            {
+                                "label":  "E-Book: Mengenal \u0026 Memahami Overthinking Remaja",
+                                "url":  "",
+                                "refId":  "ebook",
+                                "type":  "ebook"
+                            },
+                            {
+                                "label":  "Infografis: Penyebab \u0026 Dampak Overthinking",
+                                "url":  "",
+                                "refId":  "infografis",
+                                "type":  "infografis"
+                            }
+                        ],
+        "title":  "Pertemuan 1: Mengenal Overthinking pada Remaja",
+        "order":  1,
+        "content":  "Overthinking adalah kebiasaan memikirkan suatu hal secara berlebihan dan berulang hingga menimbulkan kecemasan serta menghambat tindakan. Pada remaja, kondisi ini sering muncul menjelang ujian, saat interaksi sosial, atau ketika membandingkan diri di media sosial.",
+        "objectives":  "Siswa mampu menjelaskan arti overthinking dan mengenali tanda-tandanya dalam keseharian."
+    },
+    {
+        "summary":  "Belajar membedakan fakta vs asumsi serta mempraktikkan teknik napas sadar melalui video interaktif.",
+        "id":  "m_2",
+        "created_at":  "2026-12-21T20:36:37.7653503+08:00",
+        "attachments":  [
+                            {
+                                "label":  "Video Interaktif: Mengenal Overthinking (dengan Pause Question)",
+                                "url":  "",
+                                "refId":  "01c9e029ee274a84ba8837435465d8e6",
+                                "type":  "video"
+                            },
+                            {
+                                "label":  "Game Interaktif: 6 Pulau Pikiran",
+                                "url":  "",
+                                "refId":  "map",
+                                "type":  "game"
+                            }
+                        ],
+        "title":  "Pertemuan 2: Strategi Mengelola Pikiran Berlebih",
+        "order":  2,
+        "content":  "Setelah mengenali pemicu, langkah berikutnya adalah melatih regulasi emosi melalui teknik pernapasan teratur, grounding, serta menulis pikiran (thought dump) untuk memisahkan mana yang ada di bawah kendali kita dan mana yang tidak.",
+        "objectives":  "Siswa mampu mempraktikkan langkah sederhana meredakan overthinking saat pemicu muncul."
+    },
+    {
+        "summary":  "Mengukur pemahaman melalui Latihan soal, Ujian CBT, serta berdiskusi di Forum Kelas atau Chat Privat Guru BK.",
+        "id":  "m_3",
+        "created_at":  "2026-12-21T20:36:37.7653503+08:00",
+        "attachments":  [
+                            {
+                                "label":  "Menu CBT: Latihan \u0026 Ujian Akhir",
+                                "url":  "",
+                                "refId":  "cbt",
+                                "type":  "cbt"
+                            },
+                            {
+                                "label":  "Chat \u0026 Konsultasi Privat Guru BK",
+                                "url":  "",
+                                "refId":  "chat",
+                                "type":  "chat"
+                            }
+                        ],
+        "title":  "Pertemuan 3: Evaluasi \u0026 Konsultasi Reflektif",
+        "order":  3,
+        "content":  "Pada pertemuan terakhir ini, silakan kerjakan tab Latihan untuk pemanasan, lalu lanjutkan ke Ujian CBT (1 kali pengerjaan). Jika masih ada pertanyaan atau ingin curhat secara privat, gunakan menu Chat.",
+        "objectives":  "Siswa mampu menyimpulkan rencana aksi pribadi untuk menghadapi situasi pemicu overthinking."
+    }
+]

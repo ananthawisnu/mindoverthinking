@@ -1,0 +1,25 @@
+# Ignore local server, credentials, and local JSON data stores
+server.ps1
+users.json
+videos.json
+
+# Ignore local uploaded video binaries & large media files
+videos/*
+!videos/.gitkeep
+*.mp4
+*.mov
+*.mkv
+*.avi
+
+# Ignore environment & Vercel / Node artifacts
+.env
+.env.local
+.env.*.local
+.vercel/
+node_modules/
+
+# Ignore backups and OS metadata
+_backup_lokal/
+*.bak
+Thumbs.db
+.DS_Store

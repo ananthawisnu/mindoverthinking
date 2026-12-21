@@ -1,0 +1,31 @@
+{
+    "siswa.bk":  {
+                     "completedMeetings":  [
+
+                                           ],
+                     "completedLevels":  [
+                                             1
+                                         ],
+                     "passedCheckpoints":  {
+                                               "01c9e029ee274a84ba8837435465d8e6":  [
+                                                                                        "vq_1",
+                                                                                        "vq_2"
+                                                                                    ]
+                                           },
+                     "xp":  120,
+                     "updatedAt":  "2026-12-21T21:27:15.9961787+08:00"
+                 },
+    "guru.bk":  {
+                    "completedMeetings":  [
+
+                                          ],
+                    "completedLevels":  [
+
+                                        ],
+                    "passedCheckpoints":  {
+
+                                          },
+                    "xp":  0,
+                    "updatedAt":  "2026-12-21T21:10:47.7673735+08:00"
+                }
+}

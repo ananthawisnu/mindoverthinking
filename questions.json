@@ -1,0 +1,124 @@
+[
+    {
+        "options":  [
+                        "Menyusun jadwal belajar untuk besok",
+                        "Terus memikirkan apakah teman marah hanya karena pesan belum dibalas",
+                        "Mencatat materi penting saat pelajaran",
+                        "Beristirahat cukup sebelum ujian"
+                    ],
+        "id":  "q_lat_1",
+        "type":  "mc",
+        "category":  "latihan",
+        "points":  20,
+        "created_at":  "2026-12-21T20:36:37.7665155+08:00",
+        "correctIndex":  1,
+        "explanation":  "Menyimpulkan teman marah tanpa bukti jelas lalu memikirkannya berulang adalah ciri overthinking.",
+        "prompt":  "Manakah yang termasuk contoh overthinking?"
+    },
+    {
+        "options":  [
+                        "Agar kita selalu menang berdebat",
+                        "Mengurangi pikiran buruk yang belum tentu benar terjadi",
+                        "Membuat semua masalah hilang seketika",
+                        "Menghindari semua orang"
+                    ],
+        "id":  "q_lat_2",
+        "type":  "mc",
+        "category":  "latihan",
+        "points":  20,
+        "created_at":  "2026-12-21T20:36:37.7665155+08:00",
+        "correctIndex":  1,
+        "explanation":  "Membedakan fakta dan asumsi membantu pikiran tetap realistis dan tenang.",
+        "prompt":  "Apa tujuan utama teknik \u0027membedakan fakta dan asumsi\u0027?"
+    },
+    {
+        "options":  [
+
+                    ],
+        "id":  "q_lat_3",
+        "type":  "essay",
+        "category":  "latihan",
+        "points":  20,
+        "created_at":  "2026-12-21T20:36:37.7665155+08:00",
+        "correctIndex":  0,
+        "explanation":  "Jawaban bersifat reflektif pribadi.",
+        "prompt":  "Tuliskan 1 situasi di sekolah yang paling sering membuatmu overthinking, lalu bagaimana cara sederhana menghadapinya?"
+    },
+    {
+        "options":  [
+                        "Refleksi fokus mencari pelajaran dan solusi, sedangkan overthinking berputar di kecemasan",
+                        "Refleksi hanya dilakukan saat malam hari",
+                        "Overthinking selalu membuat orang lebih produktif",
+                        "Tidak ada perbedaan sama sekali"
+                    ],
+        "id":  "q_cbt_1",
+        "type":  "mc",
+        "category":  "cbt",
+        "points":  20,
+        "created_at":  "2026-12-21T20:36:37.7675163+08:00",
+        "correctIndex":  0,
+        "explanation":  "Refleksi bersifat konstruktif dan berakhir pada tindakan; overthinking berulang tanpa solusi.",
+        "prompt":  "Perbedaan utama antara refleksi diri yang sehat dan overthinking adalah..."
+    },
+    {
+        "options":  [
+                        "Membatalkan presentasi mendadak",
+                        "Melakukan teknik napas dalam perlahan dan fokus pada poin utama materi",
+                        "Membandingkan diri dengan teman yang lebih lancar",
+                        "Membayangkan kegagalan berulang kali"
+                    ],
+        "id":  "q_cbt_2",
+        "type":  "mc",
+        "category":  "cbt",
+        "points":  20,
+        "created_at":  "2026-12-21T20:36:37.7675163+08:00",
+        "correctIndex":  1,
+        "explanation":  "Napas dalam membantu menenangkan sistem saraf dan mengalihkan fokus ke hal yang bisa dikendalikan.",
+        "prompt":  "Saat jantung berdebar karena memikirkan kemungkinan terburuk sebelum presentasi, langkah yang paling tepat adalah..."
+    },
+    {
+        "options":  [
+                        "Meningkatkan kualitas tidur",
+                        "Sulit berkonsentrasi dan mudah kelelahan mental",
+                        "Selalu percaya diri di depan umum",
+                        "Menambah kecepatan menghafal"
+                    ],
+        "id":  "q_cbt_3",
+        "type":  "mc",
+        "category":  "cbt",
+        "points":  20,
+        "created_at":  "2026-12-21T20:36:37.7675163+08:00",
+        "correctIndex":  1,
+        "explanation":  "Overthinking menguras energi mental sehingga mengganggu fokus dan istirahat.",
+        "prompt":  "Dampak overthinking yang berkepanjangan terhadap kehidupan remaja di sekolah antara lain..."
+    },
+    {
+        "options":  [
+                        "Aku pasti gagal di semua mata pelajaran",
+                        "Kalau nilaiku turun sekali, aku tidak berguna",
+                        "Nilai ini memang belum maksimal, tetapi aku bisa belajar dari kesalahan untuk pertemuan berikutnya",
+                        "Tidak ada gunanya mencoba lagi"
+                    ],
+        "id":  "q_cbt_4",
+        "type":  "mc",
+        "category":  "cbt",
+        "points":  20,
+        "created_at":  "2026-12-21T20:36:37.7675163+08:00",
+        "correctIndex":  2,
+        "explanation":  "Pikiran seimbang mengakui kenyataan tanpa menghakimi diri secara berlebihan.",
+        "prompt":  "Pernyataan berikut yang merupakan contoh \u0027mengganti pikiran negatif menjadi lebih seimbang\u0027 adalah..."
+    },
+    {
+        "options":  [
+
+                    ],
+        "id":  "q_cbt_5",
+        "type":  "essay",
+        "category":  "cbt",
+        "points":  20,
+        "created_at":  "2026-12-21T20:36:37.7675163+08:00",
+        "correctIndex":  0,
+        "explanation":  "Dinilai berdasarkan ketepatan konsep dan kejelasan rencana aksi.",
+        "prompt":  "Jelaskan dengan bahasamu sendiri: 2 penyebab overthinking pada remaja dan 2 langkah konkret yang akan kamu terapkan untuk mengatasinya!"
+    }
+]

@@ -1,0 +1,1 @@
+powershell -ExecutionPolicy Bypass -File ".\server.ps1" -Port 8080
