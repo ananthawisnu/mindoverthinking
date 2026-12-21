@@ -1,4 +1,10 @@
 {
+  "rewrites": [
+    {
+      "source": "/api/(auth|settings|meetings|questions|attempts|progress|chat|admin|videos)(.*)",
+      "destination": "/api/lms?route=$1$2"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
