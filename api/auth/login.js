@@ -1,10 +1,11 @@
 'use strict';
 
+const { sbFetch, isSupabaseConfigured } = require('../_supabase');
 const {
   getSigningSecret,
   sendJson,
   parseJsonBody,
-  safeEqual,
+  verifyPasswordHash,
   signSessionToken
 } = require('./_utils');
 
@@ -12,10 +13,12 @@ module.exports = async (req, res) => {
   if (String(req.method || '').toUpperCase() !== 'POST') {
     return sendJson(res, 405, { ok: false, error: 'Metode HTTP tidak diizinkan.' });
   }
-
+  if (!isSupabaseConfigured()) {
+    return sendJson(res, 500, { ok: false, error: 'Konfigurasi Supabase belum disetel di server.' });
+  }
   const secret = getSigningSecret();
   if (!secret) {
-    return sendJson(res, 500, { ok: false, error: 'Konfigurasi autentikasi server belum lengkap.' });
+    return sendJson(res, 500, { ok: false, error: 'Konfigurasi secret sesi belum disetel.' });
   }
 
   let body;
@@ -31,45 +34,31 @@ module.exports = async (req, res) => {
     return sendJson(res, 400, { ok: false, error: 'Username dan password wajib diisi.' });
   }
 
-  const teacherUser = (process.env.TEACHER_USERNAME || '').trim();
-  const teacherPass = process.env.TEACHER_PASSWORD || '';
-  const teacherName = (process.env.TEACHER_DISPLAY_NAME || 'Ibu / Bapak Guru BK').trim();
+  try {
+    const rows = await sbFetch(`app_users?username=eq.${encodeURIComponent(username)}&limit=1`);
+    const user = Array.isArray(rows) ? rows[0] : null;
+    if (!user || !verifyPasswordHash(password, user.password_hash)) {
+      return sendJson(res, 401, { ok: false, error: 'Username atau password tidak sesuai.' });
+    }
 
-  const studentUser = (process.env.STUDENT_USERNAME || '').trim();
-  const studentPass = process.env.STUDENT_PASSWORD || '';
-  const studentName = (process.env.STUDENT_DISPLAY_NAME || 'Siswa').trim();
-  const studentClass = (process.env.STUDENT_CLASS || 'X-1').trim();
-
-  let matched = null;
-  if (teacherUser && teacherPass && safeEqual(username, teacherUser) && safeEqual(password, teacherPass)) {
-    matched = {
-      role: 'admin',
-      username: teacherUser,
-      displayName: teacherName,
-      studentClass: ''
+    const sessionPayload = {
+      role: user.role,
+      username: user.username,
+      displayName: user.display_name,
+      studentClass: user.student_class || ''
     };
-  } else if (studentUser && studentPass && safeEqual(username, studentUser) && safeEqual(password, studentPass)) {
-    matched = {
-      role: 'user',
-      username: studentUser,
-      displayName: studentName,
-      studentClass
-    };
+    const token = signSessionToken(sessionPayload, secret);
+    res.setHeader(
+      'Set-Cookie',
+      `admin_session=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Secure; Max-Age=86400`
+    );
+
+    return sendJson(res, 200, {
+      ok: true,
+      ...sessionPayload,
+      token
+    });
+  } catch (err) {
+    return sendJson(res, 500, { ok: false, error: err.message || 'Gagal menghubungi database.' });
   }
-
-  if (!matched) {
-    return sendJson(res, 401, { ok: false, error: 'Username atau password tidak sesuai.' });
-  }
-
-  const token = signSessionToken(matched, secret);
-  res.setHeader(
-    'Set-Cookie',
-    `admin_session=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Secure; Max-Age=43200`
-  );
-
-  return sendJson(res, 200, {
-    ok: true,
-    ...matched,
-    token
-  });
 };

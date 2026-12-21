@@ -3,7 +3,12 @@
 const crypto = require('crypto');
 
 function getSigningSecret() {
-  return (process.env.AUTH_SECRET || process.env.APPS_SCRIPT_TOKEN || '').trim();
+  return (
+    process.env.AUTH_SECRET ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.APPS_SCRIPT_TOKEN ||
+    ''
+  ).trim();
 }
 
 function sendJson(res, status, payload) {
@@ -35,8 +40,31 @@ function safeEqual(a, b) {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
+function newPasswordHash(plainPassword, iterations = 100000) {
+  const salt = crypto.randomBytes(16);
+  const hash = crypto.pbkdf2Sync(String(plainPassword), salt, iterations, 32, 'sha256');
+  return `pbkdf2$${iterations}$${salt.toString('base64')}$${hash.toString('base64')}`;
+}
+
+function verifyPasswordHash(plainPassword, storedHash) {
+  if (!plainPassword || !storedHash) return false;
+  const parts = String(storedHash).split('$');
+  if (parts.length !== 4 || parts[0] !== 'pbkdf2') return false;
+  const iterations = parseInt(parts[1], 10);
+  if (!Number.isFinite(iterations) || iterations < 10000) return false;
+  try {
+    const salt = Buffer.from(parts[2], 'base64');
+    const expected = Buffer.from(parts[3], 'base64');
+    const actual = crypto.pbkdf2Sync(String(plainPassword), salt, iterations, expected.length, 'sha256');
+    if (actual.length !== expected.length) return false;
+    return crypto.timingSafeEqual(actual, expected);
+  } catch (_) {
+    return false;
+  }
+}
+
 function signSessionToken(payload, secret) {
-  const exp = Date.now() + 12 * 60 * 60 * 1000; // 12 hours
+  const exp = Date.now() + 24 * 60 * 60 * 1000; // 24 hours
   const body = Buffer.from(JSON.stringify({ ...payload, exp }), 'utf8').toString('base64url');
   const sig = crypto.createHmac('sha256', secret).update(body).digest('base64url');
   return `${body}.${sig}`;
@@ -78,12 +106,37 @@ function extractToken(req) {
   return '';
 }
 
+function requireAuth(req, res) {
+  const secret = getSigningSecret();
+  const token = extractToken(req);
+  const sess = verifySessionToken(token, secret);
+  if (!sess) {
+    sendJson(res, 401, { ok: false, error: 'Silakan login terlebih dahulu (401).' });
+    return null;
+  }
+  return sess;
+}
+
+function requireAdmin(req, res) {
+  const sess = requireAuth(req, res);
+  if (!sess) return null;
+  if (sess.role !== 'admin') {
+    sendJson(res, 403, { ok: false, error: 'Akses terlarang (403): Khusus Guru / Admin.' });
+    return null;
+  }
+  return sess;
+}
+
 module.exports = {
   getSigningSecret,
   sendJson,
   parseJsonBody,
   safeEqual,
+  newPasswordHash,
+  verifyPasswordHash,
   signSessionToken,
   verifySessionToken,
-  extractToken
+  extractToken,
+  requireAuth,
+  requireAdmin
 };

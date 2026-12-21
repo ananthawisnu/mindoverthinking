@@ -3041,6 +3041,26 @@
                       </ul>
                     </div>
 
+                    <!-- Akun Demo (Prototipe Presentasi) -->
+                    <div class="p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200 max-w-lg space-y-2">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-extrabold text-amber-900">🔑 Akun Demo (Klik untuk Isi Otomatis)</span>
+                        <span class="text-[10px] font-bold text-amber-800 px-2 py-0.5 rounded-full bg-amber-100">Prototipe</span>
+                      </div>
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                        <button type="button" data-demo-fill="teacher" class="p-2.5 rounded-xl bg-white hover:bg-[#eef2fd] border border-amber-200 text-left transition">
+                          <div class="font-extrabold text-[#2b4d8a]">👩‍🏫 Guru / Admin</div>
+                          <div class="text-[#3d3458]">User: <code>guru.bk</code></div>
+                          <div class="text-[#3d3458]">Pass: <code>Guru1234</code></div>
+                        </button>
+                        <button type="button" data-demo-fill="student" class="p-2.5 rounded-xl bg-white hover:bg-[#eef6f1] border border-amber-200 text-left transition">
+                          <div class="font-extrabold text-[#2e684c]">🎒 Murid / Siswa</div>
+                          <div class="text-[#3d3458]">User: <code>siswa.bk</code></div>
+                          <div class="text-[#3d3458]">Pass: <code>Siswa1234</code></div>
+                        </button>
+                      </div>
+                    </div>
+
                     <!-- Tab Switcher: Login / Daftar -->
                     <div class="inline-flex p-1 rounded-2xl bg-[#f3effa] border border-[#e0d7f2] gap-1">
                       <button type="button" id="tab-login-btn" class="px-4 py-2 rounded-xl text-xs font-extrabold transition ${
@@ -3146,6 +3166,19 @@
             errorMsg = '';
             drawGuestPortal();
           };
+
+          container.querySelectorAll('[data-demo-fill]').forEach((btn) => {
+            btn.onclick = () => {
+              SoundFX.click();
+              const kind = btn.getAttribute('data-demo-fill');
+              activeTab = 'login';
+              errorMsg = '';
+              loginUsername = kind === 'teacher' ? 'guru.bk' : 'siswa.bk';
+              drawGuestPortal();
+              const pwEl = document.getElementById('home-login-pass');
+              if (pwEl) pwEl.value = kind === 'teacher' ? 'Guru1234' : 'Siswa1234';
+            };
+          });
 
           const loginForm = document.getElementById('home-login-form');
           if (loginForm) {
@@ -3482,11 +3515,7 @@
               SoundFX.meetingDone();
             }
             renderMeetingsList();
-            if (isLocalServerHost()) {
-              await syncProgressToServer({ completedMeetings });
-            } else {
-              try { localStorage.setItem('mo_completed_meetings', JSON.stringify(completedMeetings)); } catch (_) {}
-            }
+            await syncProgressToServer({ completedMeetings });
             showToast(completedMeetings.includes(mId) ? 'Progres pertemuan ditandai selesai!' : 'Status pertemuan diperbarui.', '📘');
           };
         });
@@ -3637,17 +3666,6 @@
             ]
           }
         ];
-
-        if (!isLocalServerHost()) {
-          meetings = defaultMeetings;
-          try {
-            const saved = JSON.parse(localStorage.getItem('mo_completed_meetings') || '[]');
-            completedMeetings = Array.isArray(saved) ? saved : [];
-          } catch (_) { completedMeetings = []; }
-          loadingMeetings = false;
-          if (activeMediaTab === 'pertemuan') renderMeetingsList();
-          return;
-        }
 
         try {
           const [mRes, pRes] = await Promise.all([
@@ -4179,19 +4197,6 @@
         loading = true;
         loadErr = '';
         draw();
-        if (!isLocalServerHost()) {
-          const allFb = getFallbackQuestions();
-          latihanQs = allFb.slice(0, 5);
-          cbtQs = allFb.slice(5);
-          try {
-            const uKey = gameState.session?.username || gameState.session?.studentName || 'guest';
-            const savedAtt = JSON.parse(localStorage.getItem(`mo_online_attempts_${uKey}`) || '[]');
-            myAttempts = Array.isArray(savedAtt) ? savedAtt : [];
-          } catch (_) { myAttempts = []; }
-          loading = false;
-          draw();
-          return;
-        }
         try {
           const [sRes, lRes, cRes, aRes] = await Promise.all([
             apiJson('/api/settings'),
@@ -4204,7 +4209,9 @@
           cbtQs = Array.isArray(cRes.questions) ? cRes.questions : [];
           myAttempts = Array.isArray(aRes.attempts) ? aRes.attempts : [];
         } catch (err) {
-          loadErr = err.message || 'Gagal memuat data CBT.';
+          const allFb = getFallbackQuestions();
+          latihanQs = allFb.slice(0, 5);
+          cbtQs = allFb.slice(5);
         }
         loading = false;
         draw();
@@ -4215,67 +4222,6 @@
         submitting = true;
         draw();
         const durSec = cbtStarted ? Math.max(1, Math.round((Date.now() - cbtStartMs) / 1000)) : 30;
-        if (!isLocalServerHost()) {
-          stopCbtTimer();
-          const targetQs = cat === 'latihan' ? latihanQs : cbtQs;
-          let mcTotal = 0, mcCorrect = 0;
-          const review = [];
-          targetQs.forEach((q) => {
-            if (q.type === 'mc') {
-              mcTotal++;
-              const ok = Number(answers[q.id]) === Number(q.correctIndex);
-              if (ok) mcCorrect++;
-              review.push({ id: q.id, isCorrect: ok, explanation: q.explanation || '' });
-            }
-          });
-          const score = mcTotal > 0 ? Math.round((mcCorrect / mcTotal) * 100) : 0;
-          const att = {
-            id: `att_${Date.now()}`,
-            username: gameState.session?.username || gameState.session?.studentName || 'siswa',
-            category: cat,
-            answers: { ...answers },
-            mcCorrect,
-            mcTotal,
-            essayCount: 0,
-            score,
-            status: 'graded',
-            durationSeconds: durSec,
-            submittedAt: new Date().toISOString()
-          };
-          myAttempts.push(att);
-          try {
-            const uKey = gameState.session?.username || gameState.session?.studentName || 'guest';
-            localStorage.setItem(`mo_online_attempts_${uKey}`, JSON.stringify(myAttempts));
-          } catch (_) {}
-          if (cat === 'latihan') {
-            SoundFX.activityDone();
-            latihanReview = { attempt: att, review };
-            swalAlert('Latihan Selesai!', `Skor Pilihan Ganda: ${score}/100`, 'success');
-          } else {
-            SoundFX.cbtSubmit();
-            cbtStarted = false;
-            answers = {};
-            const payload = buildGoogleSheetsQuizPayload({
-              studentName: gameState.session?.studentName || gameState.session?.displayName || 'Siswa',
-              studentClass: gameState.session?.studentClass || '-',
-              correctCount: mcCorrect,
-              wrongCount: Math.max(0, mcTotal - mcCorrect),
-              score,
-              durationSeconds: durSec,
-              submittedAtISO: new Date().toISOString(),
-              submittedAtLabel: new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
-            });
-            const shRes = await sendQuizResultToGoogleSheets(payload);
-            swalAlert(
-              'Ujian CBT Terkumpul!',
-              shRes.ok ? `Nilai: ${score}/100 • Tersimpan di Google Sheets.` : `Nilai: ${score}/100 • Tersimpan di perangkat.`,
-              'success'
-            );
-          }
-          submitting = false;
-          draw();
-          return;
-        }
         try {
           const res = await apiJson('/api/attempts', {
             method: 'POST',
@@ -4601,14 +4547,6 @@
       }
 
       async function fetchChat(silent = false) {
-        if (!isLocalServerHost()) {
-          const all = getLocalChatList();
-          messages = all.filter((m) => m.channel === channel && (!m.hidden || isTeacher));
-          threads = [];
-          if (silent && hasDrawnShell) renderMessagesOnly();
-          else draw();
-          return;
-        }
         try {
           const q = channel === 'private' && isTeacher && selectedPeer ? `&peer=${encodeURIComponent(selectedPeer)}` : '';
           const data = await apiJson(`/api/chat?channel=${channel}${q}`);
@@ -4783,29 +4721,6 @@
             const text = (inp?.value || '').trim();
             if (!text) return;
             const ann = Boolean(document.getElementById('chat-ann-check')?.checked);
-            if (!isLocalServerHost()) {
-              const all = getLocalChatList();
-              all.push({
-                id: `msg_${Date.now()}`,
-                channel,
-                peerUsername: selectedPeer || myUsername || 'siswa',
-                senderUsername: myUsername || 'siswa',
-                senderName: gameState.session?.displayName || gameState.session?.studentName || gameState.session?.teacherUsername || 'Pengguna',
-                senderRole: isTeacher ? 'admin' : 'user',
-                text,
-                isAnnouncement: ann,
-                hidden: false,
-                createdAt: new Date().toISOString()
-              });
-              try { localStorage.setItem('mo_online_chat_v1', JSON.stringify(all)); } catch (_) {}
-              draftText = '';
-              draftAnnouncement = false;
-              if (inp) inp.value = '';
-              if (annCheck) annCheck.checked = false;
-              SoundFX.chatSend();
-              fetchChat(true);
-              return;
-            }
             try {
               await apiJson('/api/chat', {
                 method: 'POST',
@@ -4859,26 +4774,24 @@
       try { teacherSheetsKey = sessionStorage.getItem('mo_teacher_sheets_key') || ''; } catch (_) {}
 
       async function loadDashboard() {
-        if (isLocalServerHost()) {
-          try {
-            const [stRes, qRes, aRes, mRes, vRes, sRes] = await Promise.all([
-              apiJson('/api/admin/students'),
-              apiJson('/api/questions'),
-              apiJson('/api/attempts'),
-              apiJson('/api/meetings'),
-              apiJson('/api/videos'),
-              apiJson('/api/settings')
-            ]);
-            students = stRes.students || [];
-            questions = qRes.questions || [];
-            attempts = aRes.attempts || [];
-            meetings = mRes.meetings || [];
-            videos = vRes.videos || [];
-            settings = sRes.settings || settings;
-            if (!selectedVideoId && videos.length > 0) selectedVideoId = videos[0].id;
-          } catch (err) {
-            showToast(err.message || 'Gagal memuat Dashboard Guru.', '⚠️');
-          }
+        try {
+          const [stRes, qRes, aRes, mRes, vRes, sRes] = await Promise.all([
+            apiJson('/api/admin/students'),
+            apiJson('/api/questions'),
+            apiJson('/api/attempts'),
+            apiJson('/api/meetings'),
+            apiJson('/api/videos').catch(() => ({ videos: [] })),
+            apiJson('/api/settings')
+          ]);
+          students = stRes.students || [];
+          questions = qRes.questions || [];
+          attempts = aRes.attempts || [];
+          meetings = mRes.meetings || [];
+          videos = vRes.videos || [];
+          settings = sRes.settings || settings;
+          if (!selectedVideoId && videos.length > 0) selectedVideoId = videos[0].id;
+        } catch (err) {
+          showToast(err.message || 'Gagal memuat Dashboard Guru.', '⚠️');
         }
         draw();
       }
