@@ -88,6 +88,20 @@ create table if not exists app_chat (
   created_at timestamptz not null default now()
 );
 
+create table if not exists app_videos (
+  id text primary key,
+  title text not null,
+  filename text not null,
+  size_mb numeric not null default 0,
+  mime_type text not null default 'video/mp4',
+  questions jsonb not null default '[]'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+grant usage on schema public to service_role;
+grant all privileges on all tables in schema public to service_role;
+grant all privileges on all sequences in schema public to service_role;
+
 -- ============================================================================
 -- SEED DATA AWAL (Akun Demo sama dengan lokal: guru.bk/Guru1234 & siswa.bk/Siswa1234)
 -- ============================================================================
@@ -148,4 +162,12 @@ insert into app_chat (id, channel, peer_username, sender_username, sender_name, 
   ('msg_welcome', 'forum', '', 'guru.bk', 'Ibu / Bapak Guru BK', 'admin',
    'Selamat datang di Forum Kelas Mind Overthinking! Silakan berdiskusi secara sopan mengenai materi per pertemuan. Untuk curhat atau konsultasi pribadi, gunakan tab Chat Privat Guru BK.',
    true, false)
+on conflict (id) do nothing;
+
+insert into app_videos (id, title, filename, size_mb, mime_type, questions) values
+  ('01c9e029ee274a84ba8837435465d8e6', 'Mengenal Overthinking', '01c9e029ee274a84ba8837435465d8e6.mp4', 58.36, 'video/mp4',
+   '[
+     {"id":"vq_1","timeSec":15,"prompt":"Apa tanda paling umum bahwa seseorang sedang mengalami overthinking?","options":["Berpikir terstruktur lalu mengambil tindakan","Memutar ulang kekhawatiran yang sama tanpa solusi","Beristirahat dengan tenang saat malam","Berdiskusi singkat dengan teman"],"correctIndex":1,"explanation":"Overthinking terjadi ketika pikiran terjebak mengulang kekhawatiran secara berlebihan tanpa menghasilkan langkah nyata."},
+     {"id":"vq_2","timeSec":40,"prompt":"Langkah pertama yang disarankan saat pikiran mulai penuh adalah...","options":["Menyalahkan diri sendiri","Memaksa diri tidak berpikir sama sekali","Menarik napas dalam dan menuliskan apa yang dirasakan","Mengabaikan masalah selamanya"],"correctIndex":2,"explanation":"Teknik napas sadar dan menuliskan pikiran membantu menurunkan ketegangan serta membedakan fakta dari asumsi."}
+   ]'::jsonb)
 on conflict (id) do nothing;

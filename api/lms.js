@@ -154,9 +154,57 @@ module.exports = async (req, res) => {
       return sendJson(res, 200, { ok: true });
     }
 
-    // 5. VIDEOS
+    // 5. VIDEOS (list & interactive pause questions)
     if (route === 'videos' && method === 'GET') {
-      return sendJson(res, 200, { ok: true, max_bytes: 0, max_mb: 0, videos: [] });
+      const rows = await sbFetch('app_videos?order=created_at.desc');
+      const videos = (Array.isArray(rows) ? rows : []).map((v) => ({
+        id: v.id,
+        title: v.title,
+        filename: v.filename,
+        size_mb: Number(v.size_mb || 0),
+        mime_type: v.mime_type || 'video/mp4',
+        created_at: v.created_at,
+        url: `/videos/${v.filename}`,
+        questions: Array.isArray(v.questions) ? v.questions : []
+      }));
+      return sendJson(res, 200, { ok: true, max_bytes: 0, max_mb: 0, videos });
+    }
+
+    const vidQMatch = route.match(/^videos\/([^/]+)\/questions$/);
+    if (vidQMatch && method === 'PUT') {
+      const admin = requireAdmin(req, res);
+      if (!admin) return;
+      const vidId = decodeURIComponent(vidQMatch[1]);
+      const body = await parseJsonBody(req);
+      const rawQs = Array.isArray(body.questions) ? body.questions : [];
+      const cleanQs = rawQs
+        .map((q) => {
+          const prompt = String(q.prompt || '').trim();
+          const opts = (Array.isArray(q.options) ? q.options : []).map((o) => String(o).trim()).filter(Boolean);
+          if (!prompt || opts.length < 2) return null;
+          let cIdx = Number(q.correctIndex || 0);
+          if (cIdx < 0 || cIdx >= opts.length) cIdx = 0;
+          return {
+            id: String(q.id || '').trim() || ('vq_' + crypto.randomBytes(4).toString('hex')),
+            timeSec: Math.max(0, Math.round(Number(q.timeSec || 0) * 10) / 10),
+            prompt,
+            options: opts,
+            correctIndex: cIdx,
+            explanation: String(q.explanation || '').trim()
+          };
+        })
+        .filter(Boolean)
+        .sort((a, b) => Number(a.timeSec) - Number(b.timeSec));
+
+      const updated = await sbFetch(`app_videos?id=eq.${encodeURIComponent(vidId)}`, {
+        method: 'PATCH',
+        prefer: 'return=representation',
+        body: { questions: cleanQs }
+      });
+      if (!Array.isArray(updated) || updated.length === 0) {
+        return sendJson(res, 404, { ok: false, error: 'Video tidak ditemukan.' });
+      }
+      return sendJson(res, 200, { ok: true, questions: cleanQs, message: 'Soal interaktif video berhasil disimpan.' });
     }
 
     // 6. SETTINGS

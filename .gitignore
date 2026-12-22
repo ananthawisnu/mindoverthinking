@@ -3,10 +3,8 @@ server.ps1
 users.json
 videos.json
 
-# Ignore local uploaded video binaries & large media files
-videos/*
-!videos/.gitkeep
-*.mp4
+# Ignore local uploaded video binaries except tracked course videos in videos/
+/Mengenal Overthinking (1).mp4
 *.mov
 *.mkv
 *.avi
