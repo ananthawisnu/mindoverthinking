@@ -155,18 +155,50 @@ module.exports = async (req, res) => {
     }
 
     // 5. VIDEOS (list & interactive pause questions)
+    const DEFAULT_COURSE_VIDEO = {
+      id: '01c9e029ee274a84ba8837435465d8e6',
+      title: 'Mengenal Overthinking',
+      filename: '01c9e029ee274a84ba8837435465d8e6.mp4',
+      size_mb: 58.36,
+      mime_type: 'video/mp4',
+      url: '/videos/01c9e029ee274a84ba8837435465d8e6.mp4',
+      questions: [
+        {
+          id: 'vq_1', timeSec: 15,
+          prompt: 'Apa tanda paling umum bahwa seseorang sedang mengalami overthinking?',
+          options: ['Berpikir terstruktur lalu mengambil tindakan', 'Memutar ulang kekhawatiran yang sama tanpa solusi', 'Beristirahat dengan tenang saat malam', 'Berdiskusi singkat dengan teman'],
+          correctIndex: 1,
+          explanation: 'Overthinking terjadi ketika pikiran terjebak mengulang kekhawatiran secara berlebihan tanpa menghasilkan langkah nyata.'
+        },
+        {
+          id: 'vq_2', timeSec: 40,
+          prompt: 'Langkah pertama yang disarankan saat pikiran mulai penuh adalah...',
+          options: ['Menyalahkan diri sendiri', 'Memaksa diri tidak berpikir sama sekali', 'Menarik napas dalam dan menuliskan apa yang dirasakan', 'Mengabaikan masalah selamanya'],
+          correctIndex: 2,
+          explanation: 'Teknik napas sadar dan menuliskan pikiran membantu menurunkan ketegangan serta membedakan fakta dari asumsi.'
+        }
+      ]
+    };
+
     if (route === 'videos' && method === 'GET') {
-      const rows = await sbFetch('app_videos?order=created_at.desc');
-      const videos = (Array.isArray(rows) ? rows : []).map((v) => ({
-        id: v.id,
-        title: v.title,
-        filename: v.filename,
-        size_mb: Number(v.size_mb || 0),
-        mime_type: v.mime_type || 'video/mp4',
-        created_at: v.created_at,
-        url: `/videos/${v.filename}`,
-        questions: Array.isArray(v.questions) ? v.questions : []
-      }));
+      let rows = [];
+      try {
+        rows = await sbFetch('app_videos?order=created_at.desc');
+      } catch (_) {
+        rows = [];
+      }
+      const videos = (Array.isArray(rows) && rows.length > 0)
+        ? rows.map((v) => ({
+            id: v.id,
+            title: v.title,
+            filename: v.filename,
+            size_mb: Number(v.size_mb || 0),
+            mime_type: v.mime_type || 'video/mp4',
+            created_at: v.created_at,
+            url: `/videos/${v.filename}`,
+            questions: Array.isArray(v.questions) ? v.questions : []
+          }))
+        : [DEFAULT_COURSE_VIDEO];
       return sendJson(res, 200, { ok: true, max_bytes: 0, max_mb: 0, videos });
     }
 
@@ -196,13 +228,28 @@ module.exports = async (req, res) => {
         .filter(Boolean)
         .sort((a, b) => Number(a.timeSec) - Number(b.timeSec));
 
-      const updated = await sbFetch(`app_videos?id=eq.${encodeURIComponent(vidId)}`, {
+      let updated = await sbFetch(`app_videos?id=eq.${encodeURIComponent(vidId)}`, {
         method: 'PATCH',
         prefer: 'return=representation',
         body: { questions: cleanQs }
       });
       if (!Array.isArray(updated) || updated.length === 0) {
-        return sendJson(res, 404, { ok: false, error: 'Video tidak ditemukan.' });
+        if (vidId === DEFAULT_COURSE_VIDEO.id) {
+          updated = await sbFetch('app_videos?on_conflict=id', {
+            method: 'POST',
+            prefer: 'resolution=merge-duplicates,return=representation',
+            body: {
+              id: DEFAULT_COURSE_VIDEO.id,
+              title: DEFAULT_COURSE_VIDEO.title,
+              filename: DEFAULT_COURSE_VIDEO.filename,
+              size_mb: DEFAULT_COURSE_VIDEO.size_mb,
+              mime_type: DEFAULT_COURSE_VIDEO.mime_type,
+              questions: cleanQs
+            }
+          });
+        } else {
+          return sendJson(res, 404, { ok: false, error: 'Video tidak ditemukan.' });
+        }
       }
       return sendJson(res, 200, { ok: true, questions: cleanQs, message: 'Soal interaktif video berhasil disimpan.' });
     }
@@ -619,15 +666,19 @@ module.exports = async (req, res) => {
     if (route === 'admin/students' && method === 'GET') {
       const admin = requireAdmin(req, res);
       if (!admin) return;
-      const [users, progRows, attRows, meetRows] = await Promise.all([
+      const [users, progRows, attRows, meetRows, vidRows] = await Promise.all([
         sbFetch('app_users?role=eq.user&order=display_name.asc'),
         sbFetch('app_progress'),
         sbFetch('app_attempts?order=submitted_at.desc'),
-        sbFetch('app_meetings?select=id')
+        sbFetch('app_meetings?select=id'),
+        sbFetch('app_videos?select=questions').catch(() => [])
       ]);
       const progMap = {};
       for (const p of (Array.isArray(progRows) ? progRows : [])) progMap[p.username] = p;
       const totalMeetings = Array.isArray(meetRows) ? meetRows.length : 0;
+      const totalCheckpoints = (Array.isArray(vidRows) && vidRows.length > 0)
+        ? vidRows.reduce((sum, v) => sum + (Array.isArray(v.questions) ? v.questions.length : 0), 0)
+        : DEFAULT_COURSE_VIDEO.questions.length;
       const students = (Array.isArray(users) ? users : []).map((u) => {
         const prog = progMap[u.username] || {};
         const cpMap = prog.passed_checkpoints && typeof prog.passed_checkpoints === 'object' ? prog.passed_checkpoints : {};
@@ -641,7 +692,7 @@ module.exports = async (req, res) => {
           username: u.username, displayName: u.display_name, studentClass: u.student_class || '',
           completedMeetings: Array.isArray(prog.completed_meetings) ? prog.completed_meetings : [], totalMeetings,
           completedLevels: Array.isArray(prog.completed_levels) ? prog.completed_levels : [],
-          passedCheckpointsCount, totalCheckpoints: 0, xp: Number(prog.xp || 0),
+          passedCheckpointsCount, totalCheckpoints, xp: Number(prog.xp || 0),
           latihanCount: latihanAtts.length, bestLatihanScore,
           cbtAttempt: cbtRaw ? {
             id: cbtRaw.id, score: Number(cbtRaw.score || 0), status: cbtRaw.status || 'graded',
@@ -672,6 +723,23 @@ module.exports = async (req, res) => {
         body: { username, password_hash: newPasswordHash(password), role: 'user', display_name: displayName, student_class: studentClass }
       });
       return sendJson(res, 201, { ok: true, user: { username, displayName, studentClass, role: 'user' }, message: 'Akun murid berhasil ditambahkan.' });
+    }
+
+    const resetVidMatch = route.match(/^admin\/users\/([^/]+)\/reset-video$/);
+    if (resetVidMatch && method === 'POST') {
+      const admin = requireAdmin(req, res);
+      if (!admin) return;
+      const username = decodeURIComponent(resetVidMatch[1]);
+      await sbFetch('app_progress?on_conflict=username', {
+        method: 'POST',
+        prefer: 'resolution=merge-duplicates',
+        body: {
+          username,
+          passed_checkpoints: {},
+          updated_at: new Date().toISOString()
+        }
+      });
+      return sendJson(res, 200, { ok: true, message: `Progres soal video milik ${username} berhasil direset.` });
     }
 
     const userDelMatch = route.match(/^admin\/users\/([^/]+)$/);

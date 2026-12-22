@@ -4775,6 +4775,12 @@
       let videos = [];
       let settings = { cbtOpen: true, cbtDurationMinutes: 20, chatForumLocked: false };
       let selectedVideoId = '';
+      let editingVqId = null;
+      let vqSec = '';
+      let vqPrompt = '';
+      let vqOpts = ['', '', '', ''];
+      let vqCorrect = 0;
+      let vqExp = '';
       let qFilterCat = 'all';
       let qSearch = '';
       let qFormType = 'mc';
@@ -4808,7 +4814,19 @@
           questions = qRes.questions || [];
           attempts = aRes.attempts || [];
           meetings = mRes.meetings || [];
-          videos = vRes.videos || [];
+          const defaultFallbackVideos = [{
+            id: '01c9e029ee274a84ba8837435465d8e6',
+            title: 'Mengenal Overthinking',
+            filename: '01c9e029ee274a84ba8837435465d8e6.mp4',
+            size_mb: 58.36,
+            mime_type: 'video/mp4',
+            url: '/videos/01c9e029ee274a84ba8837435465d8e6.mp4',
+            questions: [
+              { id: 'vq_1', timeSec: 15, prompt: 'Apa tanda paling umum bahwa seseorang sedang mengalami overthinking?', options: ['Berpikir terstruktur lalu mengambil tindakan', 'Memutar ulang kekhawatiran yang sama tanpa solusi', 'Beristirahat dengan tenang saat malam', 'Berdiskusi singkat dengan teman'], correctIndex: 1, explanation: 'Overthinking terjadi ketika pikiran terjebak mengulang kekhawatiran secara berlebihan tanpa menghasilkan langkah nyata.' },
+              { id: 'vq_2', timeSec: 40, prompt: 'Langkah pertama yang disarankan saat pikiran mulai penuh adalah...', options: ['Menyalahkan diri sendiri', 'Memaksa diri tidak berpikir sama sekali', 'Menarik napas dalam dan menuliskan apa yang dirasakan', 'Mengabaikan masalah selamanya'], correctIndex: 2, explanation: 'Teknik napas sadar dan menuliskan pikiran membantu menurunkan ketegangan serta membedakan fakta dari asumsi.' }
+            ]
+          }];
+          videos = (Array.isArray(vRes.videos) && vRes.videos.length > 0) ? vRes.videos : defaultFallbackVideos;
           settings = sRes.settings || settings;
           if (!selectedVideoId && videos.length > 0) selectedVideoId = videos[0].id;
         } catch (err) {
@@ -5105,6 +5123,7 @@
                         <td class="p-3">${s.bestLatihanScore !== null ? `${escapeHtml(s.bestLatihanScore)} (${s.latihanCount}×)` : '-'}</td>
                         <td class="p-3">${s.cbtAttempt ? `<span class="px-2 py-0.5 rounded-full font-extrabold text-[10px] ${s.cbtAttempt.status === 'pending_essay' ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-900'}">${escapeHtml(s.cbtAttempt.score)} • ${s.cbtAttempt.status === 'pending_essay' ? 'Cek Esai' : 'Selesai'}</span>` : '<span class="text-[#6e6588]">Belum</span>'}</td>
                         <td class="p-3 text-right space-x-1 whitespace-nowrap">
+                          ${s.passedCheckpointsCount > 0 ? `<button type="button" data-reset-video="${escapeHtml(s.username)}" class="px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 text-[10px] font-bold">Reset Video</button>` : ''}
                           ${s.cbtAttempt ? `<button type="button" data-reset-cbt="${escapeHtml(s.cbtAttempt.id)}" class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[10px] font-bold">Reset CBT</button>` : ''}
                           <button type="button" data-del-user="${escapeHtml(s.username)}" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold">Hapus</button>
                         </td>
@@ -5329,26 +5348,37 @@
                     ${(selVid.questions || []).length === 0 ? `<p class="text-xs text-[#5f5677]">Belum ada soal jeda pada video ini.</p>` : selVid.questions.map((q) => `
                       <div class="p-2.5 rounded-xl bg-white border border-[#d7ebe0] flex items-center justify-between gap-2 text-xs">
                         <div><strong>[${escapeHtml(q.timeSec)} dtk]</strong> ${escapeHtml(q.prompt)} <span class="text-[#2e684c] font-bold">(Kunci: ${String.fromCharCode(65 + Number(q.correctIndex || 0))})</span></div>
-                        <button type="button" data-del-vq="${escapeHtml(q.id)}" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">Hapus</button>
+                        <div class="flex items-center gap-1 shrink-0">
+                          <button type="button" data-edit-vq="${escapeHtml(q.id)}" class="px-2 py-1 rounded-lg bg-[#eef2fd] hover:bg-[#e1e8fc] text-[#2b4d8a] border border-[#cfd9f7] text-[10px] font-bold">Edit</button>
+                          <button type="button" data-del-vq="${escapeHtml(q.id)}" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">Hapus</button>
+                        </div>
                       </div>
                     `).join('')}
                   </div>
                   <form id="td-add-vq-form" class="p-3.5 rounded-xl bg-white border border-[#c3decb] space-y-2.5">
-                    <div class="text-[11px] font-extrabold text-[#2e684c]">➕ Tambah Pause Question Baru</div>
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-[11px] font-extrabold text-[#2e684c]">${editingVqId ? '✏️ Edit Pause Question Video' : '➕ Tambah Pause Question Baru'}</span>
+                      ${editingVqId ? `<button type="button" id="td-vq-cancel-edit" class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-[10px] font-bold">Batal Edit</button>` : ''}
+                    </div>
                     <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
-                      <input id="td-vq-sec" type="number" min="1" required placeholder="Detik (mis. 30)" class="px-3 py-1.5 rounded-lg border border-[#c3decb] text-xs font-bold" />
-                      <input id="td-vq-prompt" type="text" required placeholder="Pertanyaan pilihan ganda..." class="sm:col-span-3 px-3 py-1.5 rounded-lg border border-[#c3decb] text-xs font-semibold" />
+                      <input id="td-vq-sec" type="number" min="1" step="0.5" required value="${escapeHtml(vqSec)}" placeholder="Detik (mis. 30)" class="px-3 py-1.5 rounded-lg border border-[#c3decb] text-xs font-bold" />
+                      <input id="td-vq-prompt" type="text" required value="${escapeHtml(vqPrompt)}" placeholder="Pertanyaan pilihan ganda..." class="sm:col-span-3 px-3 py-1.5 rounded-lg border border-[#c3decb] text-xs font-semibold" />
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <input id="td-vq-opt0" type="text" required placeholder="Opsi A" class="px-3 py-1.5 rounded-lg border border-[#d6c9ef] text-xs" />
-                      <input id="td-vq-opt1" type="text" required placeholder="Opsi B" class="px-3 py-1.5 rounded-lg border border-[#d6c9ef] text-xs" />
-                      <input id="td-vq-opt2" type="text" placeholder="Opsi C" class="px-3 py-1.5 rounded-lg border border-[#d6c9ef] text-xs" />
-                      <input id="td-vq-opt3" type="text" placeholder="Opsi D" class="px-3 py-1.5 rounded-lg border border-[#d6c9ef] text-xs" />
+                      <input id="td-vq-opt0" type="text" required value="${escapeHtml(vqOpts[0] || '')}" placeholder="Opsi A" class="px-3 py-1.5 rounded-lg border border-[#d6c9ef] text-xs" />
+                      <input id="td-vq-opt1" type="text" required value="${escapeHtml(vqOpts[1] || '')}" placeholder="Opsi B" class="px-3 py-1.5 rounded-lg border border-[#d6c9ef] text-xs" />
+                      <input id="td-vq-opt2" type="text" value="${escapeHtml(vqOpts[2] || '')}" placeholder="Opsi C" class="px-3 py-1.5 rounded-lg border border-[#d6c9ef] text-xs" />
+                      <input id="td-vq-opt3" type="text" value="${escapeHtml(vqOpts[3] || '')}" placeholder="Opsi D" class="px-3 py-1.5 rounded-lg border border-[#d6c9ef] text-xs" />
                     </div>
                     <div class="flex flex-wrap items-center gap-2 text-xs">
-                      <label class="font-bold">Kunci: <select id="td-vq-correct" class="px-2 py-1 rounded-lg border border-[#d6c9ef]"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select></label>
-                      <input id="td-vq-exp" type="text" placeholder="Penjelasan singkat jika benar (opsional)" class="flex-1 px-3 py-1.5 rounded-lg border border-[#d6c9ef] text-xs" />
-                      <button type="submit" class="px-4 py-1.5 rounded-xl bg-[#2e684c] text-white text-xs font-extrabold">Simpan Soal Video</button>
+                      <label class="font-bold">Kunci: <select id="td-vq-correct" class="px-2 py-1 rounded-lg border border-[#d6c9ef]">
+                        <option value="0" ${Number(vqCorrect) === 0 ? 'selected' : ''}>A</option>
+                        <option value="1" ${Number(vqCorrect) === 1 ? 'selected' : ''}>B</option>
+                        <option value="2" ${Number(vqCorrect) === 2 ? 'selected' : ''}>C</option>
+                        <option value="3" ${Number(vqCorrect) === 3 ? 'selected' : ''}>D</option>
+                      </select></label>
+                      <input id="td-vq-exp" type="text" value="${escapeHtml(vqExp)}" placeholder="Penjelasan singkat jika benar (opsional)" class="flex-1 px-3 py-1.5 rounded-lg border border-[#d6c9ef] text-xs" />
+                      <button type="submit" class="px-4 py-1.5 rounded-xl bg-[#2e684c] text-white text-xs font-extrabold">${editingVqId ? 'Simpan Perubahan' : 'Simpan Soal Video'}</button>
                     </div>
                   </form>
                 ` : ''}
@@ -5458,6 +5488,18 @@
             if (!(await swalConfirm('Hapus Akun Murid?', `Akun "${u}" akan dihapus permanen.`, 'Ya, Hapus', 'warning'))) return;
             try { await apiJson(`/api/admin/users/${encodeURIComponent(u)}`, { method: 'DELETE' }); showToast('Akun murid dihapus.', '🗑️'); loadDashboard(); }
             catch (err) { swalAlert('Gagal', err.message, 'error'); }
+          };
+        });
+        container.querySelectorAll('[data-reset-video]').forEach((b) => {
+          b.onclick = async () => {
+            const u = b.getAttribute('data-reset-video');
+            if (!(await swalConfirm('Reset Soal Video?', `Progres pause question video milik "${u}" akan direset agar dapat menjawab ulang.`, 'Ya, Reset', 'warning'))) return;
+            try {
+              const r = await apiJson(`/api/admin/users/${encodeURIComponent(u)}/reset-video`, { method: 'POST' });
+              SoundFX.correct();
+              swalAlert('Berhasil Direset!', r.message || `Progres soal video milik ${u} telah direset.`, 'success');
+              loadDashboard();
+            } catch (err) { swalAlert('Gagal', err.message, 'error'); }
           };
         });
         container.querySelectorAll('[data-reset-cbt]').forEach((b) => {
@@ -5646,25 +5688,52 @@
         // Handlers: Materi & Video Pause Question Tab
         document.getElementById('td-vid-select')?.addEventListener('change', (e) => {
           selectedVideoId = e.target.value;
+          editingVqId = null; vqSec = ''; vqPrompt = ''; vqOpts = ['', '', '', '']; vqCorrect = 0; vqExp = '';
           draw();
+        });
+        document.getElementById('td-vq-cancel-edit')?.addEventListener('click', () => {
+          editingVqId = null; vqSec = ''; vqPrompt = ''; vqOpts = ['', '', '', '']; vqCorrect = 0; vqExp = '';
+          draw();
+        });
+        container.querySelectorAll('[data-edit-vq]').forEach((b) => {
+          b.onclick = () => {
+            const selVid = videos.find((v) => v.id === selectedVideoId);
+            if (!selVid) return;
+            const q = (selVid.questions || []).find((x) => x.id === b.getAttribute('data-edit-vq'));
+            if (!q) return;
+            editingVqId = q.id;
+            vqSec = q.timeSec;
+            vqPrompt = q.prompt || '';
+            vqOpts = [q.options?.[0] || '', q.options?.[1] || '', q.options?.[2] || '', q.options?.[3] || ''];
+            vqCorrect = Number(q.correctIndex || 0);
+            vqExp = q.explanation || '';
+            draw();
+            document.getElementById('td-add-vq-form')?.scrollIntoView({ behavior: 'smooth' });
+          };
         });
         document.getElementById('td-add-vq-form')?.addEventListener('submit', async (e) => {
           e.preventDefault();
           const selVid = videos.find((v) => v.id === selectedVideoId);
           if (!selVid) return;
           const opts = [0, 1, 2, 3].map((i) => (document.getElementById(`td-vq-opt${i}`)?.value || '').trim()).filter(Boolean);
-          const nextQs = [...(selVid.questions || []), {
+          const item = {
+            id: editingVqId || undefined,
             timeSec: Number(document.getElementById('td-vq-sec').value) || 10,
             prompt: document.getElementById('td-vq-prompt').value.trim(),
             options: opts,
             correctIndex: Number(document.getElementById('td-vq-correct').value) || 0,
             explanation: document.getElementById('td-vq-exp').value.trim()
-          }];
+          };
+          const nextQs = editingVqId
+            ? (selVid.questions || []).map((q) => (q.id === editingVqId ? item : q))
+            : [...(selVid.questions || []), item];
           try {
             await apiJson(`/api/videos/${encodeURIComponent(selVid.id)}/questions`, { method: 'PUT', body: { questions: nextQs } });
-            showToast('Pause question berhasil ditambahkan ke video!', '⏸️');
+            SoundFX.correct();
+            swalAlert(editingVqId ? 'Soal Video Diperbarui!' : 'Soal Video Ditambahkan!', 'Perubahan pause question berhasil disimpan.', 'success');
+            editingVqId = null; vqSec = ''; vqPrompt = ''; vqOpts = ['', '', '', '']; vqCorrect = 0; vqExp = '';
             loadDashboard();
-          } catch (err) { showToast(err.message, '⚠️'); }
+          } catch (err) { swalAlert('Gagal Menyimpan', err.message, 'error'); }
         });
         container.querySelectorAll('[data-del-vq]').forEach((b) => {
           b.onclick = async () => {
